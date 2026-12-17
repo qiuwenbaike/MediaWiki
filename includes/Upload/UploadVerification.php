@@ -145,7 +145,7 @@ class UploadVerification {
 			}
 		}
 
-		$handler = $mime !== null ? MediaHandler::getHandler( $mime ) : null;
+		$handler = MediaHandler::getHandler( $mime );
 		if ( $handler ) {
 			$handlerStatus = $handler->verifyUpload( $path );
 			if ( !$handlerStatus->isOK() ) {
@@ -763,7 +763,7 @@ class UploadVerification {
 
 			// Change href with animate from (http://html5sec.org/#137).
 			if ( $stripped === 'attributename'
-				&& $strippedElement === 'animate'
+				&& ( $strippedElement === 'animate' || $strippedElement === 'animatetransform' )
 				&& $this->stripXmlNamespace( $value ) === 'href'
 			) {
 				wfDebug( __METHOD__ . ": Found animate that might be changing href using from "
