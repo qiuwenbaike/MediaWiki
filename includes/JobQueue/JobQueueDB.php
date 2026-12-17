@@ -420,7 +420,7 @@ class JobQueueDB extends JobQueue {
 				] )
 				->where( [
 					'job_cmd' => $this->type,
-					'job_id' => $row->job_id,
+					'job_id' => (int)$row->job_id,
 					'job_token' => ''
 				] )
 				->caller( __METHOD__ )->execute();
@@ -518,7 +518,7 @@ class JobQueueDB extends JobQueue {
 			// Delete a row with a single DELETE without holding row locks over RTTs...
 			$dbw->newDeleteQueryBuilder()
 				->deleteFrom( 'job' )
-				->where( [ 'job_cmd' => $this->type, 'job_id' => $id ] )
+				->where( [ 'job_cmd' => $this->type, 'job_id' => (int)$id ] )
 				->caller( __METHOD__ )->execute();
 
 			$this->incrStats( 'acks', $this->type );
@@ -721,6 +721,7 @@ class JobQueueDB extends JobQueue {
 					->caller( __METHOD__ )
 					->fetchFieldValues();
 				if ( $ids ) {
+					$ids = array_map( intval( ... ), $ids );
 					// Reset job_token for these jobs so that other runners will pick them up.
 					// Set the timestamp to the current time, as it is useful to now that the job
 					// was already tried before (the timestamp becomes the "released" time).
@@ -761,6 +762,7 @@ class JobQueueDB extends JobQueue {
 			// the IDs first means that the UPDATE can be done by primary key (less deadlocks).
 			$ids = $qb->caller( __METHOD__ )->fetchFieldValues();
 			if ( $ids ) {
+				$ids = array_map( intval( ... ), $ids );
 				$dbw->newDeleteQueryBuilder()
 					->deleteFrom( 'job' )
 					->where( [ 'job_id' => $ids ] )
@@ -900,7 +902,9 @@ class JobQueueDB extends JobQueue {
 	 * @return RunnableJob
 	 */
 	protected function jobFromRow( $row ) {
-		$params = ( (string)$row->job_params !== '' ) ? unserialize( $row->job_params ) : [];
+		$params = ( (string)$row->job_params !== '' )
+			? unserialize( $row->job_params, [ 'allowed_classes' => false ] )
+			: [];
 		if ( !is_array( $params ) ) { // this shouldn't happen
 			throw new UnexpectedValueException(
 				"Could not unserialize job with ID '{$row->job_id}'." );

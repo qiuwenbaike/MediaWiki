@@ -32,7 +32,8 @@
 			"زكريا",
 			"علاء",
 			"محمد أحمد عبد الفتاح",
-			"مشعل الحربي"
+			"مشعل الحربي",
+			"Mdktb"
 		]
 	},
 	"preferences": "تفضيلات",
@@ -53,7 +54,7 @@
 	"username": "{{GENDER:$1|اسم المستخدم|اسم المستخدمة}}:",
 	"prefs-memberingroups": "{{GENDER:$2|عضو|عضوة}} في {{PLURAL:$1|مجموعة|مجموعة|مجموعتي|مجموعات}}:",
 	"group-membership-link-with-expiry": "$1 (حتى $2)",
-	"prefs-memberingroupsdisabled": "{{GENDER:$2|معاق}} {{PLURAL:$1|مجموعة|مجموعات}}:",
+	"prefs-memberingroupsdisabled": "{{PLURAL:$1|مجموعة|مجموعات}} {{GENDER:$2|معطلة}}:",
 	"prefs-memberingroupsdisabled-help": "{{GENDER:$2|أنت}} لم تعد تستوفي [[$3|الشروط]] لتكون عضوًا في {{PLURAL:$1|هذه المجموعة|هذه المجموعات}} وبالتالي لا يمكنك استخدام الحقوق الممنوحة من قبل {{PLURAL:$1|هي|هم}}.",
 	"prefs-edits": "عدد التعديلات:",
 	"prefs-registration": "وقت التسجيل:",
@@ -134,8 +135,8 @@
 	"prefs-custom-js": "جافاسكربت مخصص",
 	"prefs-custom-cssjs-safemode": "لا تتوفر حاليًا لغة CSS/JavaScript المخصصة نظرًا لتفعيل الوضع الآمن. يُرجى [[#mw-input-wpforcesafemode|تعطيل الوضع الآمن]] لاستخدام لغة CSS/JavaScript المخصصة.",
 	"prefs-skin-prefs": "تفضيلات الواجهة",
-	"prefs-skin-responsive": "تفعيل وضع الاستجابة",
-	"prefs-help-skin-responsive": "تكييف التنسيق مع حجم الشاشة على الهاتف المحمول.",
+	"prefs-skin-responsive": "يفضل استخدام موقع الجوال عند توفره.",
+	"prefs-help-skin-responsive": "قم بتكييف التصميم مع حجم الشاشة على الهاتف المحمول عند توفره.",
 	"prefs-dateformat": "صيغة الوقت",
 	"datedefault": "لا تفضيل",
 	"prefs-timeoffset": "المنطقة الزمنية",

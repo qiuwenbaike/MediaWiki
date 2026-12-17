@@ -1935,7 +1935,7 @@ class MainConfigSchema {
 	 */
 	public const SVGConverters = [
 		'default' => [
-			'ImageMagick' => '$path/convert -background "#ffffff00" -thumbnail $widthx$height\\! $input PNG:$output',
+			'ImageMagick' => '$path/convert -background "#ffffff00" $input -thumbnail $widthx$height\\! PNG:$output',
 			'inkscape' => '$path/inkscape -w $width -o $output $input',
 			'batik' => 'java -Djava.awt.headless=true -jar $path/batik-rasterizer.jar -w $width -d $output $input',
 			'rsvg' => '$path/rsvg-convert -w $width -h $height -l $lang -o $output $input',
@@ -4816,15 +4816,6 @@ class MainConfigSchema {
 	];
 
 	/**
-	 * Default maximum age for raw CSS/JS accesses
-	 *
-	 * 300 seconds = 5 minutes.
-	 */
-	public const ForcedRawSMaxage = [
-		'default' => 300,
-	];
-
-	/**
 	 * List of proxy servers to purge on changes; default port is 80. Use IP addresses.
 	 *
 	 * When MediaWiki is running behind a proxy, it will trust X-Forwarded-For
@@ -6167,6 +6158,7 @@ class MainConfigSchema {
 	 *   - unversioned
 	 *
 	 * @see \MediaWiki\ResourceLoader\ResourceLoader::__construct
+	 * @see \MediaWiki\Actions\RawAction
 	 * @since 1.35
 	 */
 	public const ResourceLoaderMaxage = [
@@ -8208,6 +8200,7 @@ class MainConfigSchema {
 				'editmywatchlist' => true,
 				'createwithcontentmodel' => true,
 				'logout' => true,
+				'userrights-limited' => true,
 			],
 			'autoconfirmed' => [
 				'autoconfirmed' => true,
@@ -8378,6 +8371,9 @@ class MainConfigSchema {
 	 *
 	 * This allows users in the '*' group (i.e. any user) to remove themselves from
 	 * any group that they happen to be in.
+	 *
+	 * The user also needs the 'userrights-limited' right for these settings to
+	 * have an effect.
 	 */
 	public const GroupsAddToSelf = [
 		'default' => [],
@@ -8712,6 +8708,10 @@ class MainConfigSchema {
 	 * ```
 	 * $wgRemoveGroups['sysop'] = [ 'sysop', 'bot' ];
 	 * ```
+	 *
+	 * The user making the change also needs the 'userrights-limited' right for
+	 * these settings to have an effect. Users with the 'userrights' right can
+	 * add and remove all groups.
 	 */
 	public const AddGroups = [
 		'default' => [],
@@ -9613,7 +9613,7 @@ class MainConfigSchema {
 	];
 
 	/**
-	 * RSA private key for verifying JWTs, as a PEM string.
+	 * RSA public key for verifying JWTs, as a PEM string.
 	 * Experimental, will probably be replaced by something more flexible.
 	 * @since 1.45
 	 * @see RsaJwtCodec
@@ -12398,7 +12398,7 @@ class MainConfigSchema {
 	 * The same as above, but here values are class names or ObjectFactory specifications,
 	 * not messages. The specification must resolve to a LogFormatter subclass,
 	 * and will receive the LogEntry object as its first constructor argument.
-	 * The type can be specified as '*' (e.g. 'block/*') to handle all types.
+	 * The type can be specified as '*' (e.g. `block/*`) to handle all types.
 	 *
 	 * @see \MediaWiki\Logging\LogPage::actionText
 	 * @see \MediaWiki\Logging\LogFormatter
@@ -13025,7 +13025,7 @@ class MainConfigSchema {
 	/**
 	 * The absolute base URL of the local REST API entry point on the test server.
 	 *
-	 * When set (e.g., 'https://test.wikimedia.org/w/rest.php'), the REST Sandbox
+	 * When set (e.g., 'https://test.wikipedia.org/w/rest.php'), the REST Sandbox
 	 * will display this sandbox server as an option for testing calls.
 	 *
 	 * @since 1.47
@@ -13661,7 +13661,7 @@ class MainConfigSchema {
 	 *     ],
 	 *   ],
 	 * ];
-	 * @encdode
+	 * @endcode
 	 *
 	 * @since 1.44
 	 */

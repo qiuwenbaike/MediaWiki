@@ -19,6 +19,7 @@ use MediaWiki\Block\DatabaseBlockStore;
 use MediaWiki\Block\MultiblocksException;
 use MediaWiki\Block\RangeBlockTarget;
 use MediaWiki\Block\Restriction\ActionRestriction;
+use MediaWiki\Block\Restriction\CreatePageNamespaceRestriction;
 use MediaWiki\Block\Restriction\NamespaceRestriction;
 use MediaWiki\Block\Restriction\PageRestriction;
 use MediaWiki\Block\UserBlockTarget;
@@ -29,6 +30,7 @@ use MediaWiki\HTMLForm\HTMLForm;
 use MediaWiki\Logging\LogEventsList;
 use MediaWiki\MainConfigNames;
 use MediaWiki\Message\Message;
+use MediaWiki\Permissions\Authority;
 use MediaWiki\Request\WebRequest;
 use MediaWiki\SpecialPage\FormSpecialPage;
 use MediaWiki\SpecialPage\SpecialPage;
@@ -258,6 +260,8 @@ class SpecialBlock extends FormSpecialPage {
 			$this->codexFormData[ 'blockAdditionalDetailsPreset' ] = $blockAdditionalDetailsPreset;
 			$this->codexFormData[ 'blockPageRestrictions' ] = $request->getVal( 'wpPageRestrictions' );
 			$this->codexFormData[ 'blockNamespaceRestrictions' ] = $request->getVal( 'wpNamespaceRestrictions' );
+			$this->codexFormData[ 'blockCreatePageNamespaceRestrictions' ] =
+				$request->getVal( 'wpCreatePageNamespaceRestrictions' );
 		}
 	}
 
@@ -416,6 +420,18 @@ class SpecialBlock extends FormSpecialPage {
 		$a['NamespaceRestrictions'] = [
 			'type' => 'namespacesmultiselect',
 			'label' => $this->msg( 'ipb-namespaces-label' )->text(),
+			'exists' => true,
+			'cssclass' => 'mw-htmlform-checkradio-indent mw-block-partial-restriction',
+			'default' => '',
+			'input' => [
+				'autocomplete' => false
+			],
+			'section' => 'actions',
+		];
+
+		$a['CreatePageNamespaceRestrictions'] = [
+			'type' => 'namespacesmultiselect',
+			'label' => $this->msg( 'ipb-createpage-namespaces-label' )->text(),
 			'exists' => true,
 			'cssclass' => 'mw-htmlform-checkradio-indent mw-block-partial-restriction',
 			'default' => '',
@@ -599,8 +615,11 @@ class SpecialBlock extends FormSpecialPage {
 
 		// (T382496) Only load the modified defaults from a previous
 		// block if multiblocks are not enabled
-		if ( !$this->getConfig()->get( MainConfigNames::EnableMultiBlocks )
-			|| $this->getRequest()->getBool( 'multiblocks' )
+		if ( (
+				!$this->getConfig()->get( MainConfigNames::EnableMultiBlocks )
+				|| $this->getRequest()->getBool( 'multiblocks' )
+			)
+			&& !$this->shouldHideTargetFromPerformer( $this->getAuthority(), $this->target )
 		) {
 			$this->maybeAlterFormDefaults( $a );
 		}
@@ -635,6 +654,12 @@ class SpecialBlock extends FormSpecialPage {
 		}
 
 		$status = $this->target->validateForCreation();
+
+		// If the target is hidden and the user doesn't have `hideuser`, pretend like the target doesn't exist
+		if ( $status->isOK() && $this->shouldHideTargetFromPerformer( $this->getAuthority(), $this->target ) ) {
+			$status->fatal( 'nosuchusershort', wfEscapeWikiText( $this->target->toString() ) );
+		}
+
 		$this->codexFormData[ 'blockTargetExists' ] = true;
 
 		if ( !$status->isOK() ) {
@@ -751,6 +776,7 @@ class SpecialBlock extends FormSpecialPage {
 
 				$pageRestrictions = [];
 				$namespaceRestrictions = [];
+				$createPageNamespaceRestrictions = [];
 				foreach ( $block->getRestrictions() as $restriction ) {
 					if ( $restriction instanceof PageRestriction && $restriction->getTitle() ) {
 						$pageRestrictions[] = $restriction->getTitle()->getPrefixedText();
@@ -758,6 +784,10 @@ class SpecialBlock extends FormSpecialPage {
 						$this->namespaceInfo->exists( $restriction->getValue() )
 					) {
 						$namespaceRestrictions[] = $restriction->getValue();
+					} elseif ( $restriction instanceof CreatePageNamespaceRestriction &&
+						$this->namespaceInfo->exists( $restriction->getValue() )
+					) {
+						$createPageNamespaceRestrictions[] = $restriction->getValue();
 					}
 				}
 
@@ -768,6 +798,10 @@ class SpecialBlock extends FormSpecialPage {
 				sort( $namespaceRestrictions );
 				$fields['NamespaceRestrictions']['default'] =
 					$this->codexFormData[ 'blockNamespaceRestrictions' ] = implode( "\n", $namespaceRestrictions );
+				sort( $createPageNamespaceRestrictions );
+				$fields['CreatePageNamespaceRestrictions']['default'] =
+					$this->codexFormData[ 'blockCreatePageNamespaceRestrictions' ] =
+						implode( "\n", $createPageNamespaceRestrictions );
 
 				$actionRestrictions = [];
 				foreach ( $block->getRestrictions() as $restriction ) {
@@ -983,6 +1017,32 @@ class SpecialBlock extends FormSpecialPage {
 	}
 
 	/**
+	 * Check if a performer has the ability to see a BlockTarget. If the performer doesn't have the 'hideuser'
+	 * right and any block on a target is hidden, then the performer is disallowed from seeing the block/target.
+	 */
+	private function shouldHideTargetFromPerformer( Authority $performer, ?BlockTarget $blockTarget = null ): bool {
+		// Nothing to hide if target isn't a User as only Users can be hidden
+		if ( !$blockTarget instanceof UserBlockTarget ) {
+			return false;
+		}
+
+		// If the authority has 'hideuser', this always returns false
+		if ( $performer->isAllowed( 'hideuser' ) ) {
+			return false;
+		}
+
+		// Otherwise, check all blocks on the target. Any hidden block means the
+		// target should be hidden, regardless of the state of other existing blocks
+		$blocks = $this->blockStore->newListFromTarget( $blockTarget, null, false, DatabaseBlockStore::AUTO_NONE );
+		foreach ( $blocks as $block ) {
+			if ( $block->getHideBlock() ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * Get the target and type, given the request and the subpage parameter.
 	 * Several parameters are handled for backwards compatibility. A block ID
 	 * is prioritized, followed by 'wpTarget' since it matches the HTML form.
@@ -998,7 +1058,11 @@ class SpecialBlock extends FormSpecialPage {
 		if ( $blockId > 0 ) {
 			$block = $this->blockStore->newFromId( $blockId );
 			if ( $block ) {
-				return $block->getRedactedTarget();
+				// If the target has a hidden block, only return if the user has the appropriate viewing permission
+				$blockTarget = $block->getRedactedTarget();
+				if ( !$this->shouldHideTargetFromPerformer( $this->getAuthority(), $blockTarget ) ) {
+					return $blockTarget;
+				}
 			}
 		}
 
@@ -1078,6 +1142,7 @@ class SpecialBlock extends FormSpecialPage {
 
 		$pageRestrictions = [];
 		$namespaceRestrictions = [];
+		$createPageNamespaceRestrictions = [];
 		$actionRestrictions = [];
 		if ( $isPartialBlock ) {
 			if ( isset( $data['PageRestrictions'] ) && $data['PageRestrictions'] !== '' ) {
@@ -1091,13 +1156,25 @@ class SpecialBlock extends FormSpecialPage {
 					return new NamespaceRestriction( 0, (int)$id );
 				}, explode( "\n", $data['NamespaceRestrictions'] ) );
 			}
+			if ( isset( $data['CreatePageNamespaceRestrictions'] ) &&
+				$data['CreatePageNamespaceRestrictions'] !== ''
+			) {
+				$createPageNamespaceRestrictions = array_map( static function ( $id ) {
+					return new CreatePageNamespaceRestriction( 0, (int)$id );
+				}, explode( "\n", $data['CreatePageNamespaceRestrictions'] ) );
+			}
 			if ( isset( $data['ActionRestrictions'] ) && $data['ActionRestrictions'] !== '' ) {
 				$actionRestrictions = array_map( static function ( $id ) {
 					return new ActionRestriction( 0, $id );
 				}, $data['ActionRestrictions'] );
 			}
 		}
-		$restrictions = array_merge( $pageRestrictions, $namespaceRestrictions, $actionRestrictions );
+		$restrictions = array_merge(
+			$pageRestrictions,
+			$namespaceRestrictions,
+			$createPageNamespaceRestrictions,
+			$actionRestrictions
+		);
 
 		if ( !isset( $data['Tags'] ) ) {
 			$data['Tags'] = [];

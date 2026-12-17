@@ -20,6 +20,10 @@ class MainConfigDependency extends CacheDependency {
 	/** @var mixed */
 	private $value;
 
+	/**
+	 * @param string $name Name of the configuration variable the cache depends on. The values
+	 *    the variable can take must be JSON-compatible.
+	 */
 	public function __construct( string $name ) {
 		$this->name = $name;
 		$this->value = $this->getConfig()->get( $this->name );
@@ -40,10 +44,10 @@ class MainConfigDependency extends CacheDependency {
 
 		if ( $this->getConfig()->get( $this->name ) != $this->value ) {
 			// @ silences "var_export does not handle circular references";
-			// phpcs:disable Generic.PHP.NoSilencedErrors.Discouraged
+			// phpcs:ignore Generic.PHP.NoSilencedErrors
 			$old = @var_export( $this->value, true );
+			// phpcs:ignore Generic.PHP.NoSilencedErrors
 			$new = @var_export( $this->getConfig()->get( $this->name ), true );
-			// phpcs:enable Generic.PHP.NoSilencedErrors.Discouraged
 			if ( is_callable( $callback ) ) {
 				$callback( "Configuration value {$this->name} changed from {$old} to {$new}" );
 			}

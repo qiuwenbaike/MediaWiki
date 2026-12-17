@@ -1092,19 +1092,20 @@ const util = {
 				// /<hash prefix>/<name>/[<options>-]<width>-<name*>[.<ext>]
 				// where <name*> could be the filename, 'thumbnail.<ext>' (for long filenames)
 				// or the base-36 SHA1 of the filename.
+				// Tolerate two dashes after width, because TimedMediaHandler (T442324).
 
-				/\/[\da-f]\/[\da-f]{2}\/([^\s/]+)\/(?:[^\s/]+-)?(\d+)px-(?:\1|thumbnail|[a-z\d]{31})(?:\.[^\s/?]+)?(?:\?[^\s]+)?$/,
+				/\/[\da-f]\/[\da-f]{2}\/([^\s/]+)\/(?:[^\s/]+-)?(\d+)px--?(?:\1|thumbnail|[a-z\d]{31})(?:\.[^\s/?]+)?(?:\?[^\s]+)?$/,
 
-				// Full size images
+				// Original files
 				// /<hash prefix>/<name>
 				/\/[\da-f]\/[\da-f]{2}\/([^\s/?]+)(?:\?[^\s]+)?$/,
 
-				// Thumbnails in non-hashed upload directories
+				// Thumbnails in non-hashed directories
 				// /<name>/[<options>-]<width>-<name*>[.<ext>]
 
 				/\/([^\s/]+)\/(?:[^\s/]+-)?(\d+)px-(?:\1|thumbnail|[a-z\d]{31})[^\s/?]*(?:\?[^\s]+)?$/,
 
-				// Full-size images in non-hashed upload directories
+				// Orignal files in non-hashed directories
 				// /<name>
 				/\/([^\s/?]+)(?:\?[^\s]+)?$/
 			];
@@ -1190,13 +1191,15 @@ const util = {
 	 *
 	 *     \ { } ( ) | . ? * + - ^ $ [ ]
 	 *
+	 * `-` is escaped as `\x2d` for compatibility with `/u` and `/v` regexes.
+	 *
 	 * @since 1.26; moved to mw.util in 1.34
 	 * @param {string} str String to escape
 	 * @return {string} Escaped string
 	 */
 	escapeRegExp( str ) {
-		// eslint-disable-next-line no-useless-escape
-		return str.replace( /([\\{}()|.?*+\-^$\[\]])/g, '\\$1' );
+		// Escape backslashes before '-' so the backslash in '\x2d' is not escaped.
+		return str.replace( /([\\{}()|.?*+^$[\]])/g, '\\$1' ).replace( /-/g, '\\x2d' );
 	},
 
 	/**
