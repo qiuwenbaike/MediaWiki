@@ -33,7 +33,7 @@
 		"ext-openssl": "*",
 		"ext-xml": "*",
 		"ext-xmlreader": "*",
-		"guzzlehttp/guzzle": "7.19.1",
+		"guzzlehttp/guzzle": "7.19.2",
 		"justinrainbow/json-schema": "5.3.4",
 		"lcobucci/jwt": "5.6.2 || 5.7.0",
 		"liuggio/statsd-php-client": "1.0.18",
@@ -113,7 +113,7 @@
 	"replace": {
 		"krinkle/intuition": "2.3.99",
 		"symfony/polyfill-ctype": "1.99",
-		"symfony/polyfill-intl-grapheme": "1.17.1",
+		"symfony/polyfill-intl-grapheme": "1.99",
 		"symfony/polyfill-intl-normalizer": "1.99",
 		"symfony/polyfill-mbstring": "1.99",
 		"symfony/polyfill-php80": "1.99",
